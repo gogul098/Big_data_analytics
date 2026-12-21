@@ -111,11 +111,9 @@ if rows:
         xs = [0] + [e["cum_train_s"] / 60 for e in ep]
         ys = [0] + [e["segm_mAP50"] for e in ep]
         ax.plot(xs, ys, color=COL[family(n)], lw=2, marker="o", ms=4.5, label=label(n))
-        ax.text(xs[-1] + 0.6, ys[-1], label(n).replace("TorchDistributor", "TD"), fontsize=7.5,
-                color=TXT, va="center")
     if target:
         ax.axhline(target, color="#999999", lw=1, ls="--")
-        ax.text(0.5, target, " target (90% of baseline final)", fontsize=7.5, color=TXT2, va="bottom")
+        ax.text(69, target + 0.004, "target (90% of baseline final)", fontsize=7.5, color=TXT2, va="bottom", ha="right")
     ax.set_xlabel("Cumulative training time (min)"); ax.set_ylabel("Mask mAP@0.5 (val subset)")
     ax.yaxis.grid(True, color=GRID); ax.set_axisbelow(True)
     ax.set_xlim(0, max(runs[n]["epochs"][-1]["cum_train_s"] for n in show) / 60 * 1.35)
