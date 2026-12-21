@@ -1,0 +1,235 @@
+{
+ "problem": [
+  "Several options now exist for distributed deep learning on Apache Spark, but their relative performance on vision workloads is unknown. The base paper (Elhmadany et al., 2024) runs YOLACT inference through BigDL but does not evaluate training, report mAP, compare an alternative framework, or measure the data movement caused by partitioning. BD-30 compares **BigDL** with **Spark TorchDistributor** for distributed training of an instance segmentation model and proposes **partition-aware batching** to reduce data movement and stragglers without lowering accuracy.",
+  "This Review 1 report covers the first working version of the project: both training pipelines built on the same model, data and recipe; a single-node PyTorch baseline; the partition-aware assignment; and first measurements of throughput, accuracy, time-to-accuracy and data movement on a small COCO road-scene subset. The full-scale runs (larger COCO split and IDD) are planned on a second machine."
+ ],
+ "method_intro": "Figure 1 shows the pipeline. One dataset, one preprocessing path, one model and one training recipe are shared by every run, so that the only variables are the framework, the number of workers and the partitioning scheme.",
+ "method_blocks": [
+  "**Dataset.** A road-scene subset of COCO 2017 (8 classes that also exist in IDD) is downloaded with a fixed seed so that both team members use identical images.",
+  "**Preprocessing.** Images are resized so that the longest side is 320 px, polygon and RLE annotations are decoded to binary masks, boxes are rescaled and COCO category ids are mapped to labels 1 to 8.",
+  "**Partitioning.** The training images are split across N workers either by the default scheme (random shuffle followed by round-robin, as in PyTorch's DistributedSampler and BigDL's wrapped loader) or by the proposed partition-aware scheme.",
+  "**Shared model.** Mask R-CNN with a MobileNetV3-Large-FPN backbone at 320 px. The backbone, region proposal network and box head are initialised from torchvision's COCO-pretrained Faster R-CNN MobileNetV3-320; the box classifier is reduced to the 8 subset classes and the mask head is trained from scratch. This CPU-feasible model stands in for YOLACT-ResNet50 in Review 1.",
+  "**Framework A: Spark TorchDistributor** (Spark 3.5.10). A Spark barrier stage starts N PyTorch processes; DistributedDataParallel synchronises gradients by gloo all-reduce, and each process reads only its own partition.",
+  "**Framework B: BigDL Orca 2.4.0** (Spark 3.1.3). Estimator.from_torch with the spark backend runs BigDL's TorchRunner inside Spark barrier tasks; BigDL wraps the model in DistributedDataParallel and the data loader in a DistributedSampler. A custom MainCallback passes targets into the detection model, and a padded collate function lets BigDL count the batch while the model still receives the original image sizes.",
+  "**Evaluation.** After every epoch the model is evaluated on the 200 validation images with pycocotools (box and mask mAP, mAP50). Throughput, per-worker forward time, data-loading time, loopback traffic and Spark shuffle bytes are recorded for each run."
+ ],
+ "aware": [
+  "Under synchronous data parallelism the slowest worker sets the step time, and partitions with very different class mixes can bias the gradients. The partition-aware scheme therefore balances two quantities at the same time: the estimated compute cost of each worker and the class composition of each partition."
+ ],
+ "aware_steps": [
+  "Estimate the cost of each image as pixels x (1 + number of instances), because the mask head's work grows with the instance count. This needs only the annotation file, not the pixels.",
+  "Sort images by decreasing cost (longest-processing-time order).",
+  "Place each image on one of the least-loaded partitions that still has room; among near-equal candidates choose the one whose class histogram moves closest to the global class distribution.",
+  "Pad partitions to equal length (DistributedDataParallel needs the same number of steps on every worker) and shuffle within each partition every epoch."
+ ],
+ "fairness": [
+  "Same model, initial weights, seed (30), optimiser (SGD, momentum 0.9, weight decay 1e-4) and learning rate (0.02) in every run.",
+  "Fixed **global** batch size of 8 images: each of N workers processes 8/N images per step, so every run performs the same number of optimiser steps per epoch.",
+  "Fixed CPU budget of 8 threads: each of N workers uses 8/N intra-op threads, so speed-ups measure parallel efficiency rather than extra hardware.",
+  "Same validation protocol (200 images, pycocotools) on the driver after every epoch; evaluation time is excluded from training time."
+ ],
+ "dataset": [
+  "**COCO 2017** (Common Objects in Context) provides instance-level polygon/RLE masks for 80 object classes. For Review 1 a road-scene subset was built from the official annotation files: only the classes person, bicycle, car, motorcycle, bus, truck, traffic light and stop sign are kept (crowd annotations are dropped), and 1,000 training images from train2017 and 200 validation images from val2017 that contain at least one of these classes are sampled with seed 30. The subset holds 4,950 training and 1,000 validation instances (192 MB of images).",
+  "The class distribution (Table 1) is strongly imbalanced: person accounts for 74% of the training instances while stop sign has only 23. This makes the subset a natural test for class-skew effects when the data are split across workers.",
+  "**IDD** (Indian Driving Dataset, IIIT Hyderabad) contains Indian road scenes with instance annotations and requires registration. It is reserved for the full-scale experiments on the second machine and is not used in Review 1."
+ ],
+ "class_counts": [
+  [
+   "person",
+   3665,
+   718
+  ],
+  [
+   "car",
+   597,
+   124
+  ],
+  [
+   "motorcycle",
+   180,
+   32
+  ],
+  [
+   "traffic light",
+   153,
+   36
+  ],
+  [
+   "truck",
+   150,
+   32
+  ],
+  [
+   "bus",
+   103,
+   22
+  ],
+  [
+   "bicycle",
+   79,
+   28
+  ],
+  [
+   "stop sign",
+   23,
+   8
+  ],
+  [
+   "**Total**",
+   4950,
+   1000
+  ]
+ ],
+ "preprocessing": [
+  "Filter annotations to the 8 road-scene classes; drop crowd regions and boxes narrower or shorter than 1 px.",
+  "Decode polygon and RLE segmentations with pycocotools into binary masks at the original resolution.",
+  "Resize each image with bilinear interpolation so its longest side is 320 px; resize masks with nearest-neighbour interpolation and rescale boxes by the same factor. Instances whose mask vanishes after resizing are removed.",
+  "Convert pixels to float tensors in [0, 1]; the model's own transform applies ImageNet normalisation.",
+  "Map COCO category ids to contiguous labels 1 to 8 (0 = background) and keep the scale factor so predictions can be mapped back to the original image size for COCO evaluation.",
+  "For BigDL, images of a batch are zero-padded into one tensor and cropped back to their true size inside the model wrapper, so both frameworks feed identical inputs to the network."
+ ],
+ "hardware": [
+  [
+   "Machine",
+   "Laptop, Intel Core i5-12500H (12th Gen), 15.7 GB RAM, NVIDIA RTX 3050 4 GB (not used)"
+  ],
+  [
+   "Execution environment",
+   "Ubuntu 24.04.4 LTS on WSL 2, 8 logical CPUs and 10 GB RAM assigned"
+  ],
+  [
+   "Spark mode",
+   "local[N]: N executor slots on one machine; workers communicate over the loopback interface"
+  ],
+  [
+   "Storage",
+   "Dataset on the WSL ext4 file system (~/bd30_data)"
+  ]
+ ],
+ "software": [
+  [
+   "Python",
+   "3.11",
+   "3.9"
+  ],
+  [
+   "Apache Spark / PySpark",
+   "3.5.10",
+   "3.1.3 (bundled with BigDL)"
+  ],
+  [
+   "Distributed framework",
+   "pyspark.ml.torch TorchDistributor",
+   "BigDL Orca 2.4.0, spark backend"
+  ],
+  [
+   "PyTorch / torchvision",
+   "2.16.0 CPU / 0.29.2",
+   "1.13.1 CPU / 0.14.1"
+  ],
+  [
+   "Java",
+   "OpenJDK 17",
+   "OpenJDK 8"
+  ],
+  [
+   "Evaluation",
+   "pycocotools",
+   "pycocotools"
+  ]
+ ],
+ "hyper": [
+  [
+   "Model",
+   "Mask R-CNN, MobileNetV3-Large-FPN, input 320 px"
+  ],
+  [
+   "Initialisation",
+   "COCO-pretrained Faster R-CNN MobileNetV3-320 (backbone, RPN, box head); mask head random"
+  ],
+  [
+   "Optimiser",
+   "SGD, lr 0.02, momentum 0.9, weight decay 1e-4"
+  ],
+  [
+   "Global batch size",
+   "8 images (8/N per worker)"
+  ],
+  [
+   "Epochs",
+   "3 per configuration"
+  ],
+  [
+   "CPU threads",
+   "8 in total (8/N per worker)"
+  ],
+  [
+   "Seed",
+   "30 (data subset, initialisation, shuffling)"
+  ],
+  [
+   "Gradient synchronisation",
+   "PyTorch DistributedDataParallel, gloo backend (both frameworks)"
+  ]
+ ],
+ "metrics": [
+  "**Throughput:** training images processed per second across all workers.",
+  "**Time-to-accuracy:** cumulative training time until mask mAP@0.5 reaches a fixed target (90% of the baseline's final value).",
+  "**mAP:** COCO-style mean average precision for boxes and masks (mAP@[0.5:0.95] and mAP@0.5) on the 200 validation images.",
+  "**Data movement:** bytes sent on the loopback interface during each epoch (gradient synchronisation and framework traffic) and Spark shuffle bytes when the image data are repartitioned.",
+  "**Partition imbalance:** the most expensive partition's cost relative to the mean, and the Hellinger distance between each partition's class distribution and the global one."
+ ],
+ "results_overall": [
+  "Table 4 lists every run. All six runs used the same model, initial weights, seed, global batch of 8 images, learning rate and 8 CPU threads, so the differences come from the framework and the number of workers. All runs finished three epochs without error.",
+  "Both Spark-based frameworks train faster than the single-process baseline. At 4 workers the speed-up is 1.62x for TorchDistributor and 1.76x for BigDL, and 1.78x for TorchDistributor with partition-aware batching. Final accuracy stays in a narrow band (mask mAP@0.5 between 0.179 and 0.222), which shows that distributing the work did not harm learning."
+ ],
+ "results_throughput": [
+  "Throughput grows with the number of workers in both frameworks, but far from linearly: 4 workers give at most 1.78x, not 4x. This is expected because every worker runs on the same 8-thread laptop. Adding workers does not add compute; it only divides the same threads among more processes, which mainly reduces Python and data-loading stalls in each process. The gain therefore measures framework overhead, not cluster scaling.",
+  "BigDL was faster than TorchDistributor at both sizes: 1.35 vs 1.24 images/s at 2 workers (+9%) and 1.69 vs 1.56 images/s at 4 workers (+8%). Part of this gap may come from the different software stacks (BigDL runs PyTorch 1.13 on Spark 3.1.3, TorchDistributor runs PyTorch 2.16 on Spark 3.5.10) rather than the framework design, so it should be confirmed on matched versions."
+ ],
+ "results_accuracy": [
+  "Figure 3 plots accuracy against training time. The target is 90% of the baseline's final mask mAP@0.5 (0.197). BigDL with 4 workers reached it first, after 9.3 minutes. TorchDistributor with partition-aware batching reached it after 19.2 minutes, and the baseline after 52 minutes. Plain TorchDistributor with 4 workers ended just below the target (0.192), so it has no time-to-accuracy value.",
+  "These accuracy differences are small and the validation set has only 200 images, so a change of about 0.02 mAP can come from evaluation noise alone. With one seed per run, the accuracy ranking should not be read as a framework effect. The clear result is that time-to-accuracy follows throughput: faster runs reach the same accuracy level sooner."
+ ],
+ "results_movement": [
+  "Table 5 shows the traffic on the loopback interface, which carries all communication between workers on one machine. Both frameworks synchronise gradients with PyTorch DistributedDataParallel over gloo, and their volumes are almost the same: about 21.6–22.3 GB per epoch at 2 workers and 64.8–65.8 GB at 4 workers. This matches ring all-reduce theory: the traffic grows with 2(N-1)/N times the model size for each worker and each step, so going from 2 to 4 workers triples it.",
+  "Roughly 65 MB moves for every training image at 4 workers, while reading the image from disk takes about 0.2 MB. Communication, not data loading, is therefore the cost that will dominate on a real multi-machine cluster, where it must cross a network that is much slower than loopback. Spark's shuffle cost is small by comparison: repartitioning the whole image set moved 163 MB once."
+ ],
+ "results_partition": [
+  "Figure 4 compares the two ways of assigning images to workers. With default (random) assignment, the slowest worker gets 1.1%, 3.7% and 9.4% more work than the average at 2, 4 and 8 workers. With partition-aware assignment this falls to under 0.2% at every size. Class skew, measured as the Hellinger distance between a worker's class mix and the overall class mix, also drops at 4 and 8 workers (0.047 to 0.038 and 0.075 to 0.053). It rises slightly at 2 workers, because there the cost balance takes priority over the class tie-break.",
+  "In training, partition-aware batching lowered the measured forward-pass imbalance between the 4 workers from 1.035 to 1.016 and gave the highest throughput of all runs (1.71 images/s, +9% over default TorchDistributor). Most of that gain came in the first epoch; in epochs 2 and 3 the advantage was only 1–3%. Since the imbalance it removes is small at 4 workers, a larger benefit is expected at 8 or more workers and on IDD, whose images vary more in size and instance count."
+ ],
+ "limitations": [
+  "All workers ran on one laptop, so communication used the loopback interface, not a real network. Speed-ups show framework overhead, not true cluster scaling.",
+  "A light Mask R-CNN with a MobileNetV3 backbone at 320 px was used as a CPU-friendly stand-in for YOLACT. The absolute mAP values are therefore not comparable with the base paper.",
+  "The backbone, region proposal network and box head started from COCO-pretrained weights, and the validation images come from COCO, so accuracy is higher than training from scratch would give.",
+  "Only 1,000 training and 200 validation images from 8 road classes were used, for 3 epochs and one seed per run. Accuracy differences of about 0.02 mAP are within noise.",
+  "BigDL 2.4 (no longer maintained) runs only on Spark 3.1.3 and PyTorch 1.13, while TorchDistributor used Spark 3.5.10 and PyTorch 2.16. The frameworks were therefore compared on different software versions. BigDL's own native engine no longer supports PyTorch models, so its Spark backend was used.",
+  "Other programs were running on the laptop and memory was limited, so throughput varies by a few per cent between epochs.",
+  "The IDD dataset (about 22 GB) has not been used yet; it needs registration and more storage and computing power than this laptop provides."
+ ],
+ "conclusion": [
+  "Review 1 set up a working and repeatable test bench in which BigDL and Spark TorchDistributor train the same instance-segmentation model on the same data under identical rules. Both frameworks speed up training over a single process (up to 1.76x with 4 workers on one machine) without losing accuracy. BigDL was about 8–9% faster in this setting, and both moved the same amount of gradient data.",
+  "The proposed partition-aware batching works as designed: it almost removes the work imbalance between workers and reduces class skew at 4 and 8 workers, and the partition-aware run was the fastest run overall. Measured communication shows that gradient synchronisation, not data loading, is the main cost to address as the system scales."
+ ],
+ "next": [
+  "Run the same pipeline on the full IDD dataset on the second laptop, which has more storage and computing power.",
+  "Use two or more machines in a real Spark standalone cluster, so that communication crosses a network.",
+  "Increase to 8 workers and more epochs, with three seeds per run, and report mean and spread.",
+  "Train the YOLACT model used in the base paper and compare against its reported results.",
+  "Run the baseline on the same software versions as BigDL to separate framework effects from version effects.",
+  "Measure the effect of partition-aware batching on IDD, where image sizes and instance counts vary more."
+ ],
+ "repo_note": "All code, the exact configuration of every run and the raw JSON results are in the repository. Running setup/setup_windows.ps1, the COCO download script and BD30_project/run_all.sh reproduces the experiments in this report.",
+ "references": [
+  "Elhmadany, M., Elmadah, I., & Abdelmunim, H. E. (2024). Instance segmentation on distributed deep learning big data cluster. *Journal of Big Data*, 11(1), Article 6. https://doi.org/10.1186/s40537-023-00871-9",
+  "Lin, T.-Y., Maire, M., Belongie, S., et al. (2014). Microsoft COCO: Common objects in context. In *Computer Vision – ECCV 2014* (pp. 740–755). Springer.",
+  "Varma, G., Subramanian, A., Namboodiri, A., Chandraker, M., & Jawahar, C. V. (2019). IDD: A dataset for exploring problems of autonomous navigation in unconstrained environments. In *IEEE Winter Conference on Applications of Computer Vision (WACV)* (pp. 1743–1751).",
+  "He, K., Gkioxari, G., Dollár, P., & Girshick, R. (2017). Mask R-CNN. In *IEEE International Conference on Computer Vision (ICCV)* (pp. 2961–2969).",
+  "Howard, A., Sandler, M., Chu, G., et al. (2019). Searching for MobileNetV3. In *IEEE/CVF International Conference on Computer Vision (ICCV)* (pp. 1314–1324).",
+  "Bolya, D., Zhou, C., Xiao, F., & Lee, Y. J. (2019). YOLACT: Real-time instance segmentation. In *IEEE/CVF International Conference on Computer Vision (ICCV)* (pp. 9157–9166).",
+  "Dai, J. J., Wang, Y., Qiu, X., et al. (2019). BigDL: A distributed deep learning framework for big data. In *Proceedings of the ACM Symposium on Cloud Computing (SoCC)* (pp. 50–60).",
+  "Apache Software Foundation. (2023). *pyspark.ml.torch.distributor.TorchDistributor* (Apache Spark 3.4+ documentation). https://spark.apache.org/docs/latest/api/python/reference/api/pyspark.ml.torch.distributor.TorchDistributor.html",
+  "Izaddoost, A., Celly, B., & Chatterjee, A. (2026). Cloud-based distributed deep learning for credit card fraud detection: A scalability and data partitioning analysis. *Applied Sciences*, 16(18), 9157. https://doi.org/10.3390/app16189157"
+ ]
+}

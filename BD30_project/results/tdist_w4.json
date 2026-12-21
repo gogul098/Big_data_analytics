@@ -1,0 +1,261 @@
+{
+  "framework": "Spark TorchDistributor",
+  "run": "tdist_w4",
+  "workers": 4,
+  "partition": "default",
+  "spark": "3.5.10",
+  "torch": "2.16.0+cpu",
+  "config": {
+    "name": "tdist_w4",
+    "src": "/mnt/c/Users/gogul/OneDrive/Desktop/big data_analytics/BD30_project/src",
+    "epochs": 3,
+    "global_batch": 8,
+    "lr": 0.02,
+    "threads_total": 8,
+    "train_limit": null,
+    "val_limit": null,
+    "max_steps": null,
+    "seed": 30,
+    "partition": "default"
+  },
+  "total_wall_s": 2093.2335710525513,
+  "epochs": [
+    {
+      "epoch": 1,
+      "train_wall_s": 706.955673942999,
+      "cum_train_s": 706.955673942999,
+      "img_per_s_cluster": 1.4145158414566013,
+      "mean_loss": 1.1455375443696976,
+      "workers": [
+        {
+          "images": 250,
+          "wall_s": 706.955512139999,
+          "img_per_s": 0.35362904130025696,
+          "data_s": 4.287510673013458,
+          "compute_s": 701.5155889290054,
+          "forward_s": 199.83080256299218,
+          "sync_wait_s": 1.143866557011279,
+          "loss": 1.165900622367859,
+          "steps": 125,
+          "epoch": 1,
+          "rank": 0,
+          "loopback_MB": 64755.085277,
+          "partition_report": {
+            "cost_max_over_mean": 1.0373074550255315,
+            "cost_cv": 0.035832480431940004,
+            "hellinger_mean": 0.046859757113747694,
+            "hellinger_max": 0.06298834616468278
+          }
+        },
+        {
+          "images": 250,
+          "wall_s": 706.9437974850007,
+          "img_per_s": 0.3536349012317408,
+          "data_s": 4.388485981979102,
+          "compute_s": 701.6429156850027,
+          "forward_s": 189.70413789802114,
+          "sync_wait_s": 0.9084527000013622,
+          "loss": 1.1600467545986175,
+          "steps": 125,
+          "epoch": 1,
+          "rank": 1,
+          "loopback_MB": 64755.085277,
+          "partition_report": {
+            "cost_max_over_mean": 1.0373074550255315,
+            "cost_cv": 0.035832480431940004,
+            "hellinger_mean": 0.046859757113747694,
+            "hellinger_max": 0.06298834616468278
+          }
+        },
+        {
+          "images": 250,
+          "wall_s": 706.955673942999,
+          "img_per_s": 0.3536289603641503,
+          "data_s": 4.532406077987616,
+          "compute_s": 701.4902099980118,
+          "forward_s": 192.38782298300066,
+          "sync_wait_s": 0.9296671760075697,
+          "loss": 1.1587375566959381,
+          "steps": 125,
+          "epoch": 1,
+          "rank": 2,
+          "loopback_MB": 64755.085277,
+          "partition_report": {
+            "cost_max_over_mean": 1.0373074550255315,
+            "cost_cv": 0.035832480431940004,
+            "hellinger_mean": 0.046859757113747694,
+            "hellinger_max": 0.06298834616468278
+          }
+        },
+        {
+          "images": 250,
+          "wall_s": 706.9405780829984,
+          "img_per_s": 0.35363651168238464,
+          "data_s": 4.285321858002135,
+          "compute_s": 701.8696717499988,
+          "forward_s": 189.6033607049976,
+          "sync_wait_s": 0.7816205059898493,
+          "loss": 1.0974652438163757,
+          "steps": 125,
+          "epoch": 1,
+          "rank": 3,
+          "loopback_MB": 64755.085277,
+          "partition_report": {
+            "cost_max_over_mean": 1.0373074550255315,
+            "cost_cv": 0.035832480431940004,
+            "hellinger_mean": 0.046859757113747694,
+            "hellinger_max": 0.06298834616468278
+          }
+        }
+      ],
+      "val_images": 200,
+      "infer_s_per_img": 0.2515481809650009,
+      "bbox_mAP": 0.12073943208349504,
+      "bbox_mAP50": 0.23644414119533352,
+      "segm_mAP": 0.0737010936902818,
+      "segm_mAP50": 0.1838232247091335
+    },
+    {
+      "epoch": 2,
+      "train_wall_s": 610.314174637002,
+      "cum_train_s": 1317.269848580001,
+      "img_per_s_cluster": 1.6385003684287234,
+      "mean_loss": 0.9494507344365121,
+      "workers": [
+        {
+          "images": 250,
+          "wall_s": 610.314174637002,
+          "img_per_s": 0.40962509210718084,
+          "data_s": 3.3414114540173614,
+          "compute_s": 605.9038086379805,
+          "forward_s": 157.8444594739958,
+          "sync_wait_s": 1.063838215006399,
+          "loss": 0.926947425365448,
+          "steps": 125,
+          "epoch": 2,
+          "rank": 0,
+          "loopback_MB": 64755.103212
+        },
+        {
+          "images": 250,
+          "wall_s": 610.3118248089995,
+          "img_per_s": 0.4096266692493446,
+          "data_s": 3.44732163702065,
+          "compute_s": 605.6137370789802,
+          "forward_s": 162.94102081897654,
+          "sync_wait_s": 1.2483094190101838,
+          "loss": 0.9534924416542053,
+          "steps": 125,
+          "epoch": 2,
+          "rank": 1,
+          "loopback_MB": 64755.103212
+        },
+        {
+          "images": 250,
+          "wall_s": 610.3125705889979,
+          "img_per_s": 0.4096261687002957,
+          "data_s": 3.492930690998037,
+          "compute_s": 605.7958718369919,
+          "forward_s": 165.2475268239832,
+          "sync_wait_s": 1.0211890279970248,
+          "loss": 0.9818232202529907,
+          "steps": 125,
+          "epoch": 2,
+          "rank": 2,
+          "loopback_MB": 64755.103212
+        },
+        {
+          "images": 250,
+          "wall_s": 610.3121230120014,
+          "img_per_s": 0.4096264691027347,
+          "data_s": 3.5038509299847647,
+          "compute_s": 605.9553476870169,
+          "forward_s": 169.7582337690219,
+          "sync_wait_s": 0.8505454940022901,
+          "loss": 0.9355398504734039,
+          "steps": 125,
+          "epoch": 2,
+          "rank": 3,
+          "loopback_MB": 64755.103212
+        }
+      ],
+      "val_images": 200,
+      "infer_s_per_img": 0.18937714144500206,
+      "bbox_mAP": 0.12348884592092238,
+      "bbox_mAP50": 0.22459926912813485,
+      "segm_mAP": 0.08421956270034911,
+      "segm_mAP50": 0.1866915527094393
+    },
+    {
+      "epoch": 3,
+      "train_wall_s": 614.0789608079976,
+      "cum_train_s": 1931.3488093879987,
+      "img_per_s_cluster": 1.6284550747093047,
+      "mean_loss": 0.8427692774832248,
+      "workers": [
+        {
+          "images": 250,
+          "wall_s": 614.0789608079976,
+          "img_per_s": 0.4071137686773262,
+          "data_s": 3.3497053070022957,
+          "compute_s": 609.0296468439956,
+          "forward_s": 160.92337893700824,
+          "sync_wait_s": 1.6949571400145942,
+          "loss": 0.8294395557641983,
+          "steps": 125,
+          "epoch": 3,
+          "rank": 0,
+          "loopback_MB": 64754.888255
+        },
+        {
+          "images": 250,
+          "wall_s": 614.0766257760006,
+          "img_per_s": 0.40711531673116247,
+          "data_s": 3.407722410003771,
+          "compute_s": 609.9073656430046,
+          "forward_s": 165.42661000000226,
+          "sync_wait_s": 0.7590940770060115,
+          "loss": 0.8213026366233825,
+          "steps": 125,
+          "epoch": 3,
+          "rank": 1,
+          "loopback_MB": 64754.888255
+        },
+        {
+          "images": 250,
+          "wall_s": 614.0767271789991,
+          "img_per_s": 0.407115249503873,
+          "data_s": 3.467178036011319,
+          "compute_s": 610.1751043199656,
+          "forward_s": 167.24502775598376,
+          "sync_wait_s": 0.4319594590269844,
+          "loss": 0.8634976177215576,
+          "steps": 125,
+          "epoch": 3,
+          "rank": 2,
+          "loopback_MB": 64754.888255
+        },
+        {
+          "images": 250,
+          "wall_s": 614.0769190700012,
+          "img_per_s": 0.40711512228568464,
+          "data_s": 3.7063486490224022,
+          "compute_s": 608.57274788,
+          "forward_s": 171.76991643098881,
+          "sync_wait_s": 1.7951735809765523,
+          "loss": 0.856837299823761,
+          "steps": 125,
+          "epoch": 3,
+          "rank": 3,
+          "loopback_MB": 64754.888255
+        }
+      ],
+      "val_images": 200,
+      "infer_s_per_img": 0.224607229989997,
+      "bbox_mAP": 0.11975224406480202,
+      "bbox_mAP50": 0.22463204803990486,
+      "segm_mAP": 0.0869808103571327,
+      "segm_mAP50": 0.19177232948036285
+    }
+  ]
+}

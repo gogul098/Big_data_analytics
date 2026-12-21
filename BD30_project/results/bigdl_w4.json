@@ -1,0 +1,90 @@
+{
+  "framework": "BigDL Orca 2.4.0 (spark backend)",
+  "run": "bigdl_w4",
+  "workers": 4,
+  "partition": "default",
+  "spark": "3.1.3",
+  "torch": "1.13.1+cpu",
+  "bigdl": "2.4.0",
+  "config": {
+    "name": "bigdl_w4",
+    "workers": 4,
+    "epochs": 3,
+    "global_batch": 8,
+    "lr": 0.02,
+    "threads_total": 8,
+    "train_limit": null,
+    "val_limit": null,
+    "seed": 30,
+    "partition": "default"
+  },
+  "total_wall_s": 1941.7186388969421,
+  "epochs": [
+    {
+      "epoch": 1,
+      "train_wall_s": 559.9162995815277,
+      "cum_train_s": 559.9162995815277,
+      "img_per_s_cluster": 1.7859812274573603,
+      "mean_loss": 1.1930026008486747,
+      "loopback_MB": 65794.990754,
+      "bigdl_stats": {
+        "num_samples": 1000.0,
+        "epoch": 1.0,
+        "batch_count": 125.0,
+        "train_loss": 1.1930026008486747,
+        "last_train_loss": 0.9110178053379059,
+        "profile": "{'mean_train_epoch_s': 553.0232737064362, 'mean_fwd_s': 1.1728346228599549, 'mean_bwd_s': 3.1697540640831}"
+      },
+      "val_images": 200,
+      "infer_s_per_img": 0.23231822246500086,
+      "bbox_mAP": 0.14311075078465327,
+      "bbox_mAP50": 0.2564819702881777,
+      "segm_mAP": 0.09822913790560228,
+      "segm_mAP50": 0.2032335286167087
+    },
+    {
+      "epoch": 2,
+      "train_wall_s": 605.9374802112579,
+      "cum_train_s": 1165.8537797927856,
+      "img_per_s_cluster": 1.65033527823919,
+      "mean_loss": 0.9479813050627708,
+      "loopback_MB": 65795.635674,
+      "bigdl_stats": {
+        "num_samples": 1000.0,
+        "epoch": 2.0,
+        "batch_count": 125.0,
+        "train_loss": 0.9479813050627708,
+        "last_train_loss": 1.2078786194324493,
+        "profile": "{'mean_train_epoch_s': 593.6794593334198, 'mean_fwd_s': 1.275662249326706, 'mean_bwd_s': 3.683739244937897}"
+      },
+      "val_images": 200,
+      "infer_s_per_img": 0.2860081755650026,
+      "bbox_mAP": 0.14461410241943237,
+      "bbox_mAP50": 0.2556445188727737,
+      "segm_mAP": 0.11285556763253977,
+      "segm_mAP50": 0.21577248185640555
+    },
+    {
+      "epoch": 3,
+      "train_wall_s": 608.85617852211,
+      "cum_train_s": 1774.7099583148956,
+      "img_per_s_cluster": 1.6424239997487124,
+      "mean_loss": 0.848476078927517,
+      "loopback_MB": 65795.596242,
+      "bigdl_stats": {
+        "num_samples": 1000.0,
+        "epoch": 3.0,
+        "batch_count": 125.0,
+        "train_loss": 0.848476078927517,
+        "last_train_loss": 0.942765548825264,
+        "profile": "{'mean_train_epoch_s': 595.3713775277138, 'mean_fwd_s': 1.318413645029068, 'mean_bwd_s': 3.7088481366634367}"
+      },
+      "val_images": 200,
+      "infer_s_per_img": 0.24801997013999424,
+      "bbox_mAP": 0.13648345396626926,
+      "bbox_mAP50": 0.2319197071250641,
+      "segm_mAP": 0.11066787007503663,
+      "segm_mAP50": 0.20031638619031608
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "framework": "PyTorch (no Spark)",
+  "run": "single",
+  "workers": 1,
+  "partition": "default",
+  "spark": null,
+  "torch": "2.16.0+cpu",
+  "config": {
+    "name": "single",
+    "src": "/mnt/c/Users/gogul/OneDrive/Desktop/big data_analytics/BD30_project/src",
+    "epochs": 3,
+    "global_batch": 8,
+    "lr": 0.02,
+    "threads_total": 8,
+    "train_limit": null,
+    "val_limit": null,
+    "max_steps": null,
+    "seed": 30,
+    "partition": "default"
+  },
+  "total_wall_s": 3237.002368211746,
+  "epochs": [
+    {
+      "epoch": 1,
+      "train_wall_s": 1022.0107982430004,
+      "cum_train_s": 1022.0107982430004,
+      "img_per_s_cluster": 0.9784632429707784,
+      "mean_loss": 1.1467145800590515,
+      "workers": [
+        {
+          "images": 1000,
+          "wall_s": 1022.0107982430004,
+          "img_per_s": 0.9784632429707784,
+          "data_s": 14.26593669399972,
+          "compute_s": 1007.7334271880022,
+          "forward_s": 276.31846523400054,
+          "sync_wait_s": 0.0,
+          "loss": 1.1467145800590515,
+          "steps": 125,
+          "epoch": 1,
+          "rank": 0,
+          "loopback_MB": 0.011136,
+          "partition_report": {
+            "cost_max_over_mean": 1.0,
+            "cost_cv": 0.0,
+            "hellinger_mean": 0.0,
+            "hellinger_max": 0.0
+          }
+        }
+      ],
+      "val_images": 200,
+      "infer_s_per_img": 0.17602211911500035,
+      "bbox_mAP": 0.13568792011960823,
+      "bbox_mAP50": 0.2503445320018164,
+      "segm_mAP": 0.08853493342977693,
+      "segm_mAP50": 0.1872987419657886
+    },
+    {
+      "epoch": 2,
+      "train_wall_s": 1025.50209628,
+      "cum_train_s": 2047.5128945230003,
+      "img_per_s_cluster": 0.975132087615902,
+      "mean_loss": 0.941376347064972,
+      "workers": [
+        {
+          "images": 1000,
+          "wall_s": 1025.50209628,
+          "img_per_s": 0.975132087615902,
+          "data_s": 15.094942025993078,
+          "compute_s": 1010.3970691969926,
+          "forward_s": 275.453040452001,
+          "sync_wait_s": 0.0,
+          "loss": 0.941376347064972,
+          "steps": 125,
+          "epoch": 2,
+          "rank": 0,
+          "loopback_MB": 0.012528
+        }
+      ],
+      "val_images": 200,
+      "infer_s_per_img": 0.19908692658500057,
+      "bbox_mAP": 0.13268969468953354,
+      "bbox_mAP50": 0.2463135133613665,
+      "segm_mAP": 0.07315157120720976,
+      "segm_mAP50": 0.18428702979013975
+    },
+    {
+      "epoch": 3,
+      "train_wall_s": 1073.717236589,
+      "cum_train_s": 3121.2301311120004,
+      "img_per_s_cluster": 0.9313439012833714,
+      "mean_loss": 0.8377269032001495,
+      "workers": [
+        {
+          "images": 1000,
+          "wall_s": 1073.717236589,
+          "img_per_s": 0.9313439012833714,
+          "data_s": 15.531001476007077,
+          "compute_s": 1058.1732047289988,
+          "forward_s": 293.6249626050003,
+          "sync_wait_s": 0.0,
+          "loss": 0.8377269032001495,
+          "steps": 125,
+          "epoch": 3,
+          "rank": 0,
+          "loopback_MB": 0.012528
+        }
+      ],
+      "val_images": 200,
+      "infer_s_per_img": 0.16420788056999755,
+      "bbox_mAP": 0.13121470318362707,
+      "bbox_mAP50": 0.24086599363673208,
+      "segm_mAP": 0.09793188839931223,
+      "segm_mAP50": 0.21853624041682435
+    }
+  ]
+}
