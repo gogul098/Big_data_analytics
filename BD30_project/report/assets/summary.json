@@ -1,0 +1,89 @@
+{
+  "target_segm_mAP50": null,
+  "runs": [],
+  "partition_analysis": {
+    "assignment": {
+      "2": {
+        "default": {
+          "cost_max_over_mean": 1.0106029296147054,
+          "cost_cv": 0.01060292961470535,
+          "hellinger_mean": 0.02495940112711202,
+          "hellinger_max": 0.026385947262674955
+        },
+        "aware": {
+          "cost_max_over_mean": 1.0000710799004742,
+          "cost_cv": 7.1079900474178e-05,
+          "hellinger_mean": 0.027970836884141093,
+          "hellinger_max": 0.029335027236953987
+        }
+      },
+      "4": {
+        "default": {
+          "cost_max_over_mean": 1.0373074550255315,
+          "cost_cv": 0.035832480431940004,
+          "hellinger_mean": 0.046859757113747694,
+          "hellinger_max": 0.06298834616468278
+        },
+        "aware": {
+          "cost_max_over_mean": 1.0006471274596183,
+          "cost_cv": 0.0006030839589177385,
+          "hellinger_mean": 0.03763026057606808,
+          "hellinger_max": 0.042539459249260794
+        }
+      },
+      "8": {
+        "default": {
+          "cost_max_over_mean": 1.0937048505722435,
+          "cost_cv": 0.06973912989853899,
+          "hellinger_mean": 0.07531925412543779,
+          "hellinger_max": 0.09781489318619953
+        },
+        "aware": {
+          "cost_max_over_mean": 1.0017384416186794,
+          "cost_cv": 0.0012284191130645288,
+          "hellinger_mean": 0.05330639248964347,
+          "hellinger_max": 0.08792046766228286
+        }
+      }
+    },
+    "spark_shuffle": {
+      "2": {
+        "shuffle_write_MB": 163.391637,
+        "shuffle_read_MB": 163.391637,
+        "records_per_partition": [
+          504,
+          496
+        ],
+        "seconds": 4.798779010772705
+      },
+      "4": {
+        "shuffle_write_MB": 163.389549,
+        "shuffle_read_MB": 163.389549,
+        "records_per_partition": [
+          251,
+          253,
+          246,
+          250
+        ],
+        "seconds": 2.3822500705718994
+      },
+      "8": {
+        "shuffle_write_MB": 163.394435,
+        "shuffle_read_MB": 163.394435,
+        "records_per_partition": [
+          125,
+          124,
+          128,
+          125,
+          123,
+          123,
+          127,
+          125
+        ],
+        "seconds": 2.3192951679229736
+      }
+    },
+    "input_partitions": 32,
+    "input_bytes": 164175227
+  }
+}
