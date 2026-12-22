@@ -34,7 +34,7 @@ def train_fn(cfg):
     from bd30.model import build_model
     train = CocoSubset(split="train2017", limit=cfg["train_limit"])
     val = CocoSubset(split="val2017", limit=cfg["val_limit"])
-    model = build_model(len(train.cats) + 1, train.cats)
+    model = build_model(len(train.cats) + 1, train.init_ids)
     if distributed:
         model = torch.nn.parallel.DistributedDataParallel(model)
     params = [p for p in model.parameters() if p.requires_grad]
@@ -122,7 +122,10 @@ if __name__ == "__main__":
         hist = TorchDistributor(num_processes=a.workers, local_mode=True, use_gpu=False).run(train_fn, cfg)
         spark.stop()
     import torch
+    from bd30.data import default_root
+    from bd30.engine import machine_info
     res = {"framework": "PyTorch (no Spark)" if a.no_spark else "Spark TorchDistributor",
+           "dataset": default_root(), "machine": machine_info(),
            "run": name, "workers": a.workers, "partition": a.partition, "spark": spark_ver,
            "torch": torch.__version__, "config": cfg, "total_wall_s": time.time() - t, "epochs": hist}
     path = os.path.join(a.out, f"{name}.json")

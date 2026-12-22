@@ -90,3 +90,20 @@ def evaluate(model, ds, batch_size=4):
 def save_json(obj, path):
     with open(path, "w") as f:
         json.dump(obj, f, indent=2)
+
+
+def machine_info():
+    """Hardware of the machine that produced a result (results from two laptops are compared)."""
+    import os, platform
+    import psutil
+    cpu = platform.processor()
+    try:
+        for line in open("/proc/cpuinfo"):
+            if line.startswith("model name"):
+                cpu = line.split(":", 1)[1].strip()
+                break
+    except OSError:
+        pass
+    return {"cpu": cpu, "logical_cpus": os.cpu_count(),
+            "ram_GB": round(psutil.virtual_memory().total / 1e9, 1),
+            "label": os.environ.get("BD30_MACHINE", "")}

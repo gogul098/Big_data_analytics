@@ -12,7 +12,8 @@ IMG_SIZE = 320  # longest side after resize (CPU-feasible)
 
 
 def default_root():
-    return os.path.expanduser("~/bd30_data/coco_subset")
+    """Dataset folder in COCO layout. Set BD30_DATA to switch datasets (e.g. ~/bd30_data/idd_coco)."""
+    return os.path.expanduser(os.environ.get("BD30_DATA", "~/bd30_data/coco_subset"))
 
 
 class CocoSubset(torch.utils.data.Dataset):
@@ -25,6 +26,9 @@ class CocoSubset(torch.utils.data.Dataset):
         self.cats = sorted(c["id"] for c in ann["categories"])
         self.cat_names = {c["id"]: c["name"] for c in ann["categories"]}
         self.cat2label = {c: i + 1 for i, c in enumerate(self.cats)}  # 0 = background
+        # COCO class used to initialise each class's box-classifier row (IDD classes map onto COCO ones)
+        init = {c["id"]: c.get("coco_init_id", c["id"]) for c in ann["categories"]}
+        self.init_ids = [init[c] for c in self.cats]
         self.label2cat = {v: k for k, v in self.cat2label.items()}
         self.images = sorted(ann["images"], key=lambda im: im["id"])
         if limit:
@@ -162,3 +166,21 @@ class IndexSubset(torch.utils.data.Dataset):
 
     def __getitem__(self, i):
         return self.ds[self.idx[i]]
+
+
+class PartitionStream(torch.utils.data.IterableDataset):
+    """One worker's partition as an iterable dataset.
+
+    BigDL wraps every map-style dataset in its own DistributedSampler (random shuffle +
+    round-robin); an IterableDataset is left alone, which lets a worker read exactly the
+    partition chosen by default_partitions / partition_aware_partitions."""
+
+    def __init__(self, ds, idx):
+        self.ds, self.idx = ds, list(idx)
+
+    def __len__(self):
+        return len(self.idx)
+
+    def __iter__(self):
+        for i in self.idx:
+            yield self.ds[i]

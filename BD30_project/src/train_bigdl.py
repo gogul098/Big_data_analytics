@@ -62,8 +62,8 @@ def make_creators(cfg):
         torch.manual_seed(config["seed"])
         from bd30.data import CocoSubset
         from bd30.model import build_model
-        cats = CocoSubset(split="val2017").cats
-        return DetLoss(build_model(len(cats) + 1, cats))
+        val = CocoSubset(split="val2017")
+        return DetLoss(build_model(len(val.cats) + 1, val.init_ids))
 
     def optim_creator(model, config):
         params = [p for p in model.parameters() if p.requires_grad]
@@ -72,6 +72,16 @@ def make_creators(cfg):
     def train_loader(config, batch_size):
         from bd30.data import CocoSubset
         ds = CocoSubset(split="train2017", limit=config["train_limit"])
+        if config["partition"] == "aware":
+            # Proposed scheme: every worker computes the same assignment (deterministic in
+            # seed + epoch) and streams only its own partition, so BigDL's sampler is bypassed.
+            import torch.distributed as dist
+            from bd30.data import PartitionStream, partition_aware_partitions
+            rank, world = dist.get_rank(), dist.get_world_size()
+            epoch = int(open(config["epoch_file"]).read())
+            parts = partition_aware_partitions(ds, world, config["seed"], epoch)
+            return torch.utils.data.DataLoader(PartitionStream(ds, parts[rank]), batch_size=batch_size,
+                                               collate_fn=PaddedDetCollate(), num_workers=0)
         g = torch.Generator()
         g.manual_seed(config["seed"])
         # shuffle=True -> BigDL wraps it with a DistributedSampler (its default partitioning)
@@ -83,6 +93,7 @@ def make_creators(cfg):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--partition", choices=["default", "aware"], default="default")
     ap.add_argument("--epochs", type=int, default=3)
     ap.add_argument("--global-batch", type=int, default=8)
     ap.add_argument("--lr", type=float, default=0.02)
@@ -92,10 +103,11 @@ if __name__ == "__main__":
     ap.add_argument("--seed", type=int, default=30)
     ap.add_argument("--out", default=os.path.expanduser("~/bd30_results"))
     a = ap.parse_args()
-    name = f"bigdl_w{a.workers}"
+    name = f"bigdl_w{a.workers}" + ("_aware" if a.partition == "aware" else "")
     cfg = {"name": name, "workers": a.workers, "epochs": a.epochs, "global_batch": a.global_batch,
            "lr": a.lr, "threads_total": a.threads_total, "train_limit": a.train_limit,
-           "val_limit": a.val_limit, "seed": a.seed, "partition": "default"}
+           "val_limit": a.val_limit, "seed": a.seed, "partition": a.partition,
+           "epoch_file": os.path.join(a.out, f".{name}.epoch")}
     os.makedirs(a.out, exist_ok=True)
     t_start = time.time()
     sc = init_orca_context(cluster_mode="local", cores=a.workers, memory="4g",
@@ -109,6 +121,8 @@ if __name__ == "__main__":
     val = CocoSubset(split="val2017", limit=a.val_limit)
     history, clock = [], 0.0
     for ep in range(a.epochs):
+        with open(cfg["epoch_file"], "w") as f:  # read by the workers' data creator
+            f.write(str(ep))
         n0 = psutil.net_io_counters(pernic=True).get("lo")
         t0 = time.time()
         stats = est.fit(data=tl, epochs=1, batch_size=a.global_batch,
@@ -129,8 +143,10 @@ if __name__ == "__main__":
         print(f"[{name}] epoch {ep+1}: {rec['img_per_s_cluster']:.2f} img/s  loss {rec['mean_loss']:.3f}  "
               f"bbox mAP {m['bbox_mAP']:.4f}  segm mAP {m['segm_mAP']:.4f}  segm mAP50 {m['segm_mAP50']:.4f}",
               flush=True)
+    from bd30.data import default_root
+    from bd30.engine import machine_info
     res = {"framework": "BigDL Orca 2.4.0 (spark backend)", "run": name, "workers": a.workers,
-           "partition": "default", "spark": sc.version, "torch": torch.__version__,
+           "partition": a.partition, "dataset": default_root(), "machine": machine_info(), "spark": sc.version, "torch": torch.__version__,
            "bigdl": "2.4.0", "config": cfg, "total_wall_s": time.time() - t_start, "epochs": history}
     path = os.path.join(a.out, f"{name}.json")
     json.dump(res, open(path, "w"), indent=2)

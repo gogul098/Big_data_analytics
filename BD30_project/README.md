@@ -46,8 +46,10 @@ Each prints `SMOKE TEST PASSED`.
 - **COCO subset**: `python data/download_coco_subset.py --train 2000 --val 500`
   (classes: person, bicycle, car, motorcycle, bus, truck, traffic light, stop sign).
 - **IDD (Indian Driving Dataset)**: requires free registration at https://idd.insaan.iiit.ac.in/
-  Download *IDD Segmentation (IDD 20k Part I)*, then extract it to `~/bd30_data/idd/` inside Ubuntu
-  (from Windows: `\\wsl$\Ubuntu-24.04\home\<user>\bd30_data\idd`).
+  Download *IDD Segmentation (IDD 20k Part I)*. `data/convert_idd.py` converts it to the same COCO
+  layout (`~/bd30_data/idd_coco`); select it with `export BD30_DATA=~/bd30_data/idd_coco`.
+  The two-laptop IDD experiment (BigDL on one laptop, TorchDistributor on the other) is
+  described in [TWO_LAPTOPS.md](TWO_LAPTOPS.md) and run with `run_idd.sh`.
 
 ## Notes
 - This laptop has an RTX 3050 4 GB. For a GPU single-node baseline, create a third env with
